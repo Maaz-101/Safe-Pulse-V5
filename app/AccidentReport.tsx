@@ -1,13 +1,13 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, Vibration } from 'react-native';
-import { useRouter } from 'expo-router';
 import * as Location from 'expo-location';
-import { ShieldAlert, XCircle, Clock, CheckCircle, Mail, Phone, Map as MapIcon } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
+import { CheckCircle, Clock, Mail, Map as MapIcon, Phone, ShieldAlert, XCircle } from 'lucide-react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Alert, StyleSheet, Text, TouchableOpacity, Vibration, View } from 'react-native';
 import { auth } from "../firebaseConfig";
 
 // --- CONFIGURATION ---
 const COUNTDOWN_TIME = 10;
-const BACKEND_URL = "http://192.168.100.6:3000.168.100.111:3000";
+const BACKEND_URL = "http://192.168.100.6:3000";
 
 export default function AccidentReport() {
   const router = useRouter();

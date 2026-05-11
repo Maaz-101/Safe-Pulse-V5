@@ -2,27 +2,27 @@ import * as Location from "expo-location";
 import { useRouter } from "expo-router";
 import { getAuth } from "firebase/auth";
 import {
-  AlertTriangle,
-  CheckCircle,
-  Mail,
-  MapPin,
-  Phone,
+    AlertTriangle,
+    CheckCircle,
+    Mail,
+    MapPin,
+    Phone,
 } from "lucide-react-native";
 import React, { useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator,
-  Alert,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  Vibration,
-  View,
+    ActivityIndicator,
+    Alert,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    Vibration,
+    View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 // CONFIGURATION
-const BACKEND_URL = "http://192.168.100.6:3000.168.100.111:3000";
+const BACKEND_URL = "http://192.168.100.6:3000";
 
 export default function TheftAlert() {
   const router = useRouter();

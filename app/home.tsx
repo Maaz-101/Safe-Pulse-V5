@@ -1,12 +1,13 @@
+import { useRouter } from "expo-router";
 import { onAuthStateChanged } from "firebase/auth";
 import {
+  AlertCircle,
   Bell,
   Home as HomeIcon,
   Map as MapIcon,
   Smartphone,
   User,
-  Users,
-  AlertCircle
+  Users
 } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
 import {
@@ -16,22 +17,30 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
+  Vibration,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
 import { auth } from "../firebaseConfig";
 
+/**
+ * SafePulse Home Component
+ * This screen serves as the main dashboard for:
+ * 1. Disaster SOS (Fire, Flood, Earthquake)
+ * 2. Crime/Theft Manual Trigger
+ * 3. Accident Detection Status
+ * 4. Quick Access to Emergency Numbers
+ */
 export default function Home() {
   const router = useRouter();
   const [userName, setUserName] = useState("User");
 
-  // Auth Listener to get the user's name
+  // --- AUTHENTICATION LISTENER ---
+  // Fetches the logged-in user's name from Firebase
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       if (user) {
-        const nameToShow =
-          user.displayName || user.email?.split("@")[0] || "User";
+        const nameToShow = user.displayName || user.email?.split("@")[0] || "User";
         setUserName(nameToShow);
       } else {
         setUserName("Guest");
@@ -40,11 +49,27 @@ export default function Home() {
     return () => unsubscribe();
   }, []);
 
+  // --- MODULE 3: DISASTER SOS HANDLER ---
+  // Triggered by the Big Orange SOS Button
+  const handleDisasterSOS = () => {
+    Vibration.vibrate([200, 400, 200, 400]); // Unique disaster vibration pattern
+    router.replace("/DisasterAlert");        // Navigate to dedicated Disaster UI
+    console.log("Module 3: Disaster SOS Triggered (Fire/Earthquake/Flood)");
+  };
+
+  // --- MODULE 2: MANUAL THEFT TRIGGER ---
+  // Triggered by the Theft/Snatching Card
+  const handleTheftTrigger = () => {
+    Vibration.vibrate([100, 200]);           // Short sharp vibration
+    router.replace("/TheftAlert");           // Navigate to Theft Siren UI
+    console.log("Module 2: Manual Theft SOS Triggered");
+  };
+
   return (
     <SafeAreaView style={styles.container} edges={["bottom", "left", "right"]}>
       <StatusBar barStyle="light-content" backgroundColor="#161E2E" />
 
-      {/* HEADER SECTION */}
+      {/* --- HEADER SECTION --- */}
       <View style={styles.header}>
         <View style={styles.headerTop}>
           <View>
@@ -52,8 +77,8 @@ export default function Home() {
             <Text style={styles.userName}>{userName}</Text>
           </View>
           <View style={styles.headerIconsContainer}>
-            <TouchableOpacity
-              style={styles.iconCircle}
+            <TouchableOpacity 
+              style={styles.iconCircle} 
               onPress={() => router.push("/Profile")}
             >
               <User size={20} color="#fff" />
@@ -64,60 +89,61 @@ export default function Home() {
             </TouchableOpacity>
           </View>
         </View>
+
+        {/* Protection Badge */}
         <View style={styles.statusBanner}>
           <View style={styles.statusDot} />
           <Text style={styles.statusText}>SafePulse Protection Active</Text>
         </View>
       </View>
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
+      <ScrollView 
+        showsVerticalScrollIndicator={false} 
         contentContainerStyle={styles.scrollContent}
       >
-        {/* MAIN SOS BUTTON (Now navigates to dedicated Theft Alert screen) */}
+        
+        {/* --- MAIN SOS BUTTON (DISASTER MODULE) --- */}
         <View style={styles.sosContainer}>
           <TouchableOpacity
             activeOpacity={0.8}
-            style={styles.sosOuter}
-            onPress={() => router.push("/TheftAlert")}
+            style={[styles.sosOuter, { backgroundColor: "#dc2626" }]} // red = Disaster/Fire
+            onPress={handleDisasterSOS}
           >
             <View style={styles.sosInner}>
               <AlertCircle size={50} color="#fff" />
               <Text style={styles.sosText}>SOS</Text>
-              <Text style={styles.sosSubText}>TAP OR SHAKE</Text>
+              <Text style={styles.sosSubText}>DISASTER / FIRE</Text>
             </View>
           </TouchableOpacity>
         </View>
 
-        {/* SMART DETECTION SECTION */}
+        {/* --- SMART DETECTION SECTION (CRIME MODULE) --- */}
         <View style={styles.sectionHeader}>
           <Smartphone size={18} color="#2563eb" />
-          <Text style={styles.sectionTitle}>Smart Detection</Text>
+          <Text style={styles.sectionTitle}>Crime Detection</Text>
         </View>
 
-        <TouchableOpacity
-          style={styles.theftCard}
-          onPress={() => router.push("/TheftAlert")}
+        <TouchableOpacity 
+          style={styles.theftCard} 
+          onPress={handleTheftTrigger}
         >
           <View style={styles.theftIconCircle}>
             <AlertCircle size={24} color="#ef4444" />
           </View>
           <View style={styles.theftInfo}>
             <Text style={styles.theftTitle}>🚨 Theft / Snatching</Text>
-            <Text style={styles.theftSub}>
-              Manual trigger or automatic snatching detection
-            </Text>
+            <Text style={styles.theftSub}>Manual trigger or Hardware button detection</Text>
           </View>
         </TouchableOpacity>
 
-        {/* ACCIDENT DETECTION SECTION */}
+        {/* --- ACCIDENT DETECTION SECTION (HEALTH MODULE) --- */}
         <View style={styles.sectionHeader}>
           <Smartphone size={18} color="#2563eb" />
           <Text style={styles.sectionTitle}>Accident Detection</Text>
         </View>
 
-        <TouchableOpacity
-          style={styles.theftCard}
+        <TouchableOpacity 
+          style={styles.theftCard} 
           onPress={() => router.push("/AccidentReport")}
         >
           <View style={styles.accidentIconCircle}>
@@ -125,19 +151,18 @@ export default function Home() {
           </View>
           <View style={styles.theftInfo}>
             <Text style={styles.theftTitle}>🚑 Road Accident</Text>
-            <Text style={styles.theftSub}>
-              Tap to report or automatic crash detection
-            </Text>
+            <Text style={styles.theftSub}>Automatic crash & impact detection active</Text>
           </View>
         </TouchableOpacity>
 
-        {/* EMERGENCY SERVICES SECTION */}
+        {/* --- QUICK DIAL SECTION --- */}
         <View style={styles.sectionHeader}>
           <AlertCircle size={18} color="#ef4444" />
-          <Text style={styles.sectionTitle}>Emergency Services</Text>
+          <Text style={styles.sectionTitle}>Emergency Numbers</Text>
         </View>
 
         <View style={styles.manualGrid}>
+          {/* Note: Direct Calling to be implemented later */}
           <TouchableOpacity style={[styles.manualCard, { backgroundColor: "#ef4444" }]}>
             <Text style={styles.manualLabel}>Police</Text>
             <Text style={styles.manualCode}>15</Text>
@@ -153,7 +178,7 @@ export default function Home() {
         </View>
       </ScrollView>
 
-      {/* BOTTOM NAVIGATION TAB */}
+      {/* --- BOTTOM NAVIGATION TAB --- */}
       <View style={styles.bottomTab}>
         <TouchableOpacity style={styles.tabItem} onPress={() => router.push("/home")}>
           <HomeIcon size={24} color="#2563eb" />
@@ -244,10 +269,12 @@ const styles = StyleSheet.create({
     width: 200,
     height: 200,
     borderRadius: 100,
-    backgroundColor: "#dc2626",
     justifyContent: "center",
     alignItems: "center",
     elevation: 15,
+    shadowColor: "#000",
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
   },
   sosInner: { alignItems: "center" },
   sosText: { color: "#fff", fontSize: 42, fontWeight: "900", marginTop: 5 },

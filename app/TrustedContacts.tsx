@@ -2,38 +2,38 @@ import * as Location from "expo-location";
 import { useRouter } from "expo-router";
 import { User as FirebaseUser, onAuthStateChanged } from "firebase/auth";
 import {
-  collection,
-  doc,
-  onSnapshot,
-  query,
-  setDoc,
-  updateDoc,
-  where,
+    collection,
+    doc,
+    onSnapshot,
+    query,
+    setDoc,
+    updateDoc,
+    where,
 } from "firebase/firestore";
 import {
-  Bell,
-  Home as HomeIcon,
-  MapPin,
-  Pencil,
-  Plus,
-  Star,
-  Trash2,
-  User as UserIcon,
-  Users,
+    Bell,
+    Home as HomeIcon,
+    MapPin,
+    Pencil,
+    Plus,
+    Star,
+    Trash2,
+    User as UserIcon,
+    Users,
 } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
 import {
-  ActivityIndicator,
-  Alert,
-  Linking,
-  Platform,
-  SafeAreaView,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    ActivityIndicator,
+    Alert,
+    Linking,
+    Platform,
+    SafeAreaView,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import { auth, db } from "../firebaseConfig";
 
@@ -49,7 +49,7 @@ export default function TrustedContacts() {
   const [user, setUser] = useState<FirebaseUser | null>(null);
   const [userData, setUserData] = useState<any>(null);
 
-  const BACKEND_URL = "http://192.168.100.6:3000.168.100.111:3000";
+  const BACKEND_URL = "http://192.168.100.6:3000";
 
   useEffect(() => {
     const authUnsubscribe = onAuthStateChanged(auth, (currentUser) => {

@@ -1,12 +1,14 @@
-import { Stack, useRouter, usePathname } from "expo-router";
-import { useEffect, useRef } from 'react';
+import { useKeepAwake } from 'expo-keep-awake';
+import * as Location from 'expo-location';
+import { Stack, usePathname, useRouter } from "expo-router";
 import { Accelerometer } from 'expo-sensors';
+import * as TaskManager from 'expo-task-manager';
+import { useEffect, useRef } from 'react';
 import { Vibration } from 'react-native';
 import { VolumeManager } from 'react-native-volume-manager';
-import * as Location from 'expo-location';
-import * as TaskManager from 'expo-task-manager';
-import { auth } from "../firebaseConfig"; // 👈 Auth import lazmi hai
+import { auth } from "../firebaseConfig";
 
+// --- BACKGROUND TASK CONFIGURATION ---
 const BACKGROUND_TRACKING_TASK = 'background-tracking-task';
 
 TaskManager.defineTask(BACKGROUND_TRACKING_TASK, async ({ data, error }: any) => {
@@ -14,17 +16,22 @@ TaskManager.defineTask(BACKGROUND_TRACKING_TASK, async ({ data, error }: any) =>
 });
 
 export default function RootLayout() {
+  // --- [FIX]: PREVENT SCREEN SLEEP ---
+  // This keeps the hardware active for sensors even if the user isn't touching the screen
+  useKeepAwake(); 
+
   const router = useRouter();
   const pathname = usePathname();
   
-  const isNavigating = useRef(false);
-  const lastPress = useRef(0);
-  const pressCount = useRef(0);
+  const isNavigating = useRef(false); 
+  const lastPress = useRef(0);         
+  const pressCount = useRef(0);         
 
-  // --- FIX 1: Background Shield sirf tab chale jab user logged in ho ---
+  /**
+   * [SECTION 1: BACKGROUND LOCATION SHIELD]
+   */
   useEffect(() => {
     const startBackgroundShield = async () => {
-      // Agar user login nahi hai, toh background task start hi na ho
       if (!auth.currentUser) return; 
 
       try {
@@ -45,20 +52,17 @@ export default function RootLayout() {
       }
     };
     startBackgroundShield();
-  }, [auth.currentUser]); // 👈 User login hote hi trigger hoga
+  }, [auth.currentUser]); 
 
-  // --- FIX 2: Sensors sirf 'Home' ya 'Map' screen par kaam karein ---
+  /**
+   * [SECTION 2: SENSOR LOGIC]
+   */
   useEffect(() => {
-    // Ye list un screens ki hai jahan sensors ko SO JANA chahiye (Login, Signup, etc.)
     const disabledScreens = ["/", "/login", "/signup", "/index"];
     
-    // Agar user logged in nahi hai YA wo login/signup screen par hai, toh sensors mat chalao
-    if (!auth.currentUser || disabledScreens.includes(pathname)) {
-      console.log("Protection Paused: User on Auth Screen or Not Logged In");
-      return; 
-    }
+    if (!auth.currentUser || disabledScreens.includes(pathname)) return; 
 
-    // --- ACCIDENT DETECTION ---
+    // --- A. ACCIDENT DETECTION ---
     Accelerometer.setUpdateInterval(100);
     const accelSubscription = Accelerometer.addListener((data) => {
       if (!data) return;
@@ -73,34 +77,57 @@ export default function RootLayout() {
       }
     });
 
-    // --- THEFT DETECTION ---
-    const volSubscription = VolumeManager.addVolumeListener(() => {
+    // --- B. VOLUME STABILIZER (Performance Optimized) ---
+    const volumeCheckInterval = setInterval(async () => {
+      try {
+        const current = await VolumeManager.getVolume();
+        // Added showUI: false to stop the OS from fighting the app
+        if (current.volume > 0.95) {
+          await VolumeManager.setVolume(0.90, { type: 'music', showUI: false });
+        } else if (current.volume < 0.05) {
+          await VolumeManager.setVolume(0.10, { type: 'music', showUI: false });
+        }
+      } catch (e) {
+        console.log("Volume Monitor Error:", e);
+      }
+    }, 1500);
+
+    // --- C. THEFT SOS LISTENER ---
+    const volSubscription = VolumeManager.addVolumeListener((result) => {
       const now = Date.now();
       
-      // Safety check for theft alert
-      if (isNavigating.current || pathname === "/TheftAlert" || pathname === "/AccidentReport") return;
+      const alertScreens = ["/TheftAlert", "/AccidentReport", "/DisasterAlert"];
+      if (isNavigating.current || alertScreens.includes(pathname)) return;
 
-      if (now - lastPress.current < 800) {
+      if (result.volume >= 0.97) {
+        VolumeManager.setVolume(0.85, { type: 'music', showUI: false }); 
+      } else if (result.volume <= 0.03) {
+        VolumeManager.setVolume(0.15, { type: 'music', showUI: false });
+      }
+
+      if (now - lastPress.current < 2000) { 
         pressCount.current += 1;
       } else {
-        pressCount.current = 1;
+        pressCount.current = 1; 
       }
+      
       lastPress.current = now;
 
-      if (pressCount.current >= 3) {
+      if (pressCount.current >= 4) {
         pressCount.current = 0;
         isNavigating.current = true;
-        Vibration.vibrate([100, 100, 100]);
+        Vibration.vibrate([100, 200, 100, 200]); 
         router.replace("/TheftAlert");
         setTimeout(() => { isNavigating.current = false; }, 10000);
       }
     });
 
     return () => {
+      clearInterval(volumeCheckInterval);
       accelSubscription.remove();
       volSubscription.remove();
     };
-  }, [pathname, auth.currentUser]); // 👈 Dono badalne par logic refresh hoga
+  }, [pathname, auth.currentUser]); 
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
@@ -108,6 +135,8 @@ export default function RootLayout() {
       <Stack.Screen name="home" />
       <Stack.Screen name="TheftAlert" />
       <Stack.Screen name="AccidentReport" />
+      {/* --- [FIX]: REGISTER THE NEW DISASTER SCREEN --- */}
+      <Stack.Screen name="DisasterAlert" /> 
       <Stack.Screen name="map" />
       <Stack.Screen name="TrustedContacts" />
       <Stack.Screen name="Profile" />

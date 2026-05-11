@@ -139,7 +139,7 @@ export default function PersonalInfoScreen() {
         };
 
         const response = await fetch(
-          "http://192.168.100.6:3000.168.100.111:3000/api/save-profile",
+          "http://192.168.100.6:3000/api/save-profile",
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
